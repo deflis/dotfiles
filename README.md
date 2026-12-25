@@ -12,6 +12,9 @@
   - [Hasklig](https://github.com/i-tu/Hasklig)
   - [HackGen](https://github.com/yuru7/HackGen)
 - Windows Terminal の設定
+- macOS の前提ツール
+  - [Determinate Nix](https://determinate.systems/)
+  - [Homebrew](https://brew.sh/)
 
 ### linuxbrew でインストールした zsh を有効にする
 
@@ -23,34 +26,6 @@ chsh -s `which zsh`
 ## なんとかしたいやつ
 
 - [Windows Terminal のデフォルト設定を指定したい](./private_dot_config/windows_terminal/settings.json)
-
-## macOS パッケージ管理（nix-darwin）
-
-macOS の CLI ツール・フォント・Homebrew Cask は `nix-darwin`（Flakes）で宣言的に管理している。
-設定は `~/.config/nix-darwin/` に展開され、`chezmoi apply` 時に変更を検知して `darwin-rebuild switch` が実行される。
-
-- Nix インストーラ: [Determinate Nix](https://determinate.systems/)（`nix.enable = false` 前提）
-- CLI ツール・フォント: `nixpkgs`（`private_dot_config/nix-darwin/modules/packages.nix`）
-- GUI アプリ・`1password-cli`・`xcodes`: `nix-darwin` の Homebrew 連携（`private_dot_config/nix-darwin/modules/homebrew.nix`）
-- 言語ランタイム・AI エージェント CLI: `mise` を維持
-
-### 初回導入
-
-1. Determinate Nix と Homebrew をインストールする
-2. 現在の Homebrew 構成に未宣言のパッケージがないか `brew list --formula` / `brew list --cask` で確認する（`homebrew.onActivation.cleanup = "uninstall"` が有効）
-3. `chezmoi apply` を実行する（`~/.config/nix-darwin/flake.lock` の生成と初回 `darwin-rebuild switch` が走る）
-4. 生成された `flake.lock` をリポジトリに取り込んでバージョンを固定する:
-   ```shell
-   chezmoi add ~/.config/nix-darwin/flake.lock
-   ```
-
-### パッケージの更新（`flake.lock` のアップデート）
-
-```shell
-nix flake update --flake ~/.config/nix-darwin
-sudo -H /run/current-system/sw/bin/darwin-rebuild switch --flake ~/.config/nix-darwin#default
-chezmoi add ~/.config/nix-darwin/flake.lock
-```
 
 ## パッケージのcooldown
 

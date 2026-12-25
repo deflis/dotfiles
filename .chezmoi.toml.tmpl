@@ -7,7 +7,7 @@
 
 [data]
     isWork = {{ promptBool "仕事用マシンですか？" false }}
-    homebrew = {{ and (or (eq .chezmoi.os "darwin") (ne .chezmoi.os "linux") (not (contains "arm" (output "uname" "-m")))) (promptBool "install or update homebrew?" false) }}
+    homebrew = {{ and (eq .chezmoi.os "linux") (not (contains "arm" (output "uname" "-m"))) (promptBool "install or update homebrew?" false) }}
 {{- $useTakumiGuard := eq (promptChoiceOnce . "useTakumiGuard" "Takumi Guardを使いますか？" (list "no" "yes")) "yes" }}
 {{- $takumiGuard := "none" }}
 {{- if $useTakumiGuard }}

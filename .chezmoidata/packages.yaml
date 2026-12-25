@@ -1,8 +1,7 @@
 packages:
-  # macOS/Linux (Homebrew)
+  # Linux (Homebrew)
   homebrew:
     taps:
-      - 1password/tap
       - k1LoW/tap
     brews:
       - chezmoi
@@ -21,32 +20,9 @@ packages:
       - mise
       - carapace
       - k1LoW/tap/git-wt
-    darwin_brews:
-      - awscli
-      - xcodes
     linux_brews:
       - xclip
     work_brews: []
-    casks:
-      - 1password-cli
-      - font-hackgen
-      - font-hackgen-nerd
-      - font-hasklig
-      - rectangle
-      - scroll-reverser
-      - alt-tab
-      - visual-studio-code
-      - raycast
-      - espanso
-      - ghostty
-      - azookey
-      - cmux
-      # Tahoe対応がbetaなので、安定版が出るまではこちらを使用
-      - jordanbaird-ice@beta
-      - xcodes-app
-      - github-copilot-for-xcode
-    work_casks:
-      - session-manager-plugin
 
   # Windows (Scoop)
   scoop:

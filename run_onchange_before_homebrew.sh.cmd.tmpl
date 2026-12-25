@@ -1,36 +1,29 @@
 {{ if eq .chezmoi.os "windows" -}}
 @exit
-{{ end -}}
+{{ else if ne .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+exit 0
+{{ else -}}
 #!/usr/bin/env bash
 
 {{ if not (.homebrew) }}
-  exit
+exit 0
 {{ end -}}
 
-if [ -e /opt/homebrew/bin/brew ] ; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
 if [ -e /home/linuxbrew/.linuxbrew/bin/brew ] ; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
 if !(type "brew" > /dev/null 2>&1) ; then
-  {{ if (eq .chezmoi.os "linux") }}
-    {{ if or (eq .chezmoi.osRelease.id "debian") (eq .chezmoi.osRelease.id "ubuntu") }}
-      sudo apt-get install build-essential procps curl file git
-    {{ else if eq .chezmoi.osRelease.id "fedora" }}
-      sudo yum groupinstall 'Development Tools'
-      sudo yum install procps-ng curl file git
-      sudo yum install libxcrypt-compat # needed by Fedora 30 and up
-    {{ end }}
-  {{  end }}
+  {{ if or (eq .chezmoi.osRelease.id "debian") (eq .chezmoi.osRelease.id "ubuntu") }}
+    sudo apt-get install build-essential procps curl file git
+  {{ else if eq .chezmoi.osRelease.id "fedora" }}
+    sudo yum groupinstall 'Development Tools'
+    sudo yum install procps-ng curl file git
+    sudo yum install libxcrypt-compat # needed by Fedora 30 and up
+  {{ end }}
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  {{ if (eq .chezmoi.os "darwin") -}}
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-  {{ end -}}
-  {{ if (eq .chezmoi.os "linux") -}}
-    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-  {{ end -}}
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
 
 if (type "brew" > /dev/null 2>&1) ; then
@@ -41,23 +34,8 @@ tap {{ . | quote }}
 {{ range .packages.homebrew.brews -}}
 brew {{ . | quote }}
 {{ end -}}
-{{ if eq .chezmoi.os "darwin" -}}
-{{ range .packages.homebrew.darwin_brews -}}
-brew {{ . | quote }}
-{{ end -}}
-{{ range .packages.homebrew.casks -}}
-cask {{ . | quote }}
-{{ end -}}
-{{ if .isWork -}}
-{{ range .packages.homebrew.work_casks -}}
-cask {{ . | quote }}
-{{ end -}}
-{{ end -}}
-{{ end -}}
-{{ if eq .chezmoi.os "linux" -}}
 {{ range .packages.homebrew.linux_brews -}}
 brew {{ . | quote }}
-{{ end -}}
 {{ end -}}
 {{ if .isWork -}}
 {{ range .packages.homebrew.work_brews -}}
@@ -70,6 +48,5 @@ EOF
   if brew list | grep -q atuin; then
     brew services restart atuin
   fi
-
 fi
-
+{{ end -}}

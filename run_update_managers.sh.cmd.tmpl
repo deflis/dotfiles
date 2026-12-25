@@ -9,9 +9,10 @@ mise upgrade
 {{ else -}}
 #!/usr/bin/env bash
 
-if [ -e /opt/homebrew/bin/brew ] ; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
+{{ if eq .chezmoi.os "darwin" -}}
+export PATH="/run/current-system/sw/bin:${PATH}"
+{{ end -}}
+{{ if eq .chezmoi.os "linux" -}}
 if [ -e /home/linuxbrew/.linuxbrew/bin/brew ] ; then
   eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 fi
@@ -21,6 +22,7 @@ if type brew &>/dev/null; then
   brew update
   brew upgrade
 fi
+{{ end -}}
 
 if type mise &>/dev/null; then
   echo "Updating mise..."

@@ -1,0 +1,5 @@
+{
+  username = {{ .chezmoi.username | quote }};
+  system = "{{ if eq .chezmoi.arch "arm64" }}aarch64-darwin{{ else if eq .chezmoi.arch "amd64" }}x86_64-darwin{{ else }}{{ fail (printf "unsupported darwin arch: %s" .chezmoi.arch) }}{{ end }}";
+  isWork = {{ .isWork }};
+}

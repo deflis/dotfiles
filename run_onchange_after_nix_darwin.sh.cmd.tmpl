@@ -1,0 +1,56 @@
+{{ if eq .chezmoi.os "windows" -}}
+@exit
+{{ else if ne .chezmoi.os "darwin" -}}
+#!/usr/bin/env bash
+exit 0
+{{ else -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# host: {{ .chezmoi.username }} / {{ .chezmoi.arch }} / isWork={{ .isWork }}
+# flake.nix: {{ include "private_dot_config/nix-darwin/flake.nix" | sha256sum }}
+# host.nix.tmpl: {{ include "private_dot_config/nix-darwin/host.nix.tmpl" | sha256sum }}
+# modules/default.nix: {{ include "private_dot_config/nix-darwin/modules/default.nix" | sha256sum }}
+# modules/system.nix: {{ include "private_dot_config/nix-darwin/modules/system.nix" | sha256sum }}
+# modules/packages.nix: {{ include "private_dot_config/nix-darwin/modules/packages.nix" | sha256sum }}
+# modules/homebrew.nix: {{ include "private_dot_config/nix-darwin/modules/homebrew.nix" | sha256sum }}
+{{- if stat (joinPath .chezmoi.sourceDir "private_dot_config/nix-darwin/flake.lock") }}
+# flake.lock: {{ include "private_dot_config/nix-darwin/flake.lock" | sha256sum }}
+{{- end }}
+
+FLAKE_DIR="${HOME}/.config/nix-darwin"
+
+if command -v nix >/dev/null 2>&1; then
+  NIX_BIN="$(command -v nix)"
+elif [ -x /nix/var/nix/profiles/default/bin/nix ]; then
+  NIX_BIN="/nix/var/nix/profiles/default/bin/nix"
+else
+  echo "ERROR: nix が見つかりません。先に Determinate Nix をインストールしてください。" >&2
+  echo "  https://determinate.systems/" >&2
+  exit 1
+fi
+
+if [ ! -x /opt/homebrew/bin/brew ] && [ ! -x /usr/local/bin/brew ]; then
+  echo "ERROR: Homebrew が見つかりません。nix-darwin の Cask 管理には Homebrew 本体が必要です。" >&2
+  echo '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"' >&2
+  exit 1
+fi
+
+LOCK_CREATED=0
+if [ ! -f "${FLAKE_DIR}/flake.lock" ]; then
+  echo "Generating ${FLAKE_DIR}/flake.lock..."
+  "${NIX_BIN}" flake lock "${FLAKE_DIR}"
+  LOCK_CREATED=1
+fi
+
+if [ -x /run/current-system/sw/bin/darwin-rebuild ]; then
+  sudo -H /run/current-system/sw/bin/darwin-rebuild switch --flake "${FLAKE_DIR}#default"
+else
+  sudo -H "${NIX_BIN}" run nix-darwin/master#darwin-rebuild -- switch --flake "${FLAKE_DIR}#default"
+fi
+
+if [ "${LOCK_CREATED}" -eq 1 ]; then
+  echo "NOTE: ${FLAKE_DIR}/flake.lock を新規生成しました。"
+  echo "      バージョンを固定管理するため 'chezmoi add ${FLAKE_DIR}/flake.lock' を実行してコミットしてください。"
+fi
+{{ end -}}

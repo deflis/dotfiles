@@ -29,6 +29,7 @@ AppData
 
 {{ if ne .chezmoi.os "darwin" }}
 Library
+.config/nix-darwin
 {{ end }}
 
 {{ if eq .chezmoi.os "windows" }}

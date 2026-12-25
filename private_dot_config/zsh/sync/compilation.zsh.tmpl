@@ -1,5 +1,5 @@
 {{ if lookPath "brew" -}}
-[ -d $(brew --prefix)/share/zsh/site-functions ] && fpath=($(brew --prefix)/share/zsh/site-functions $fpath)
+[ -d $(brew --prefix)/share/zsh/site-functions ] && fpath=($fpath $(brew --prefix)/share/zsh/site-functions)
 {{- end }}
 
 autoload -Uz compinit

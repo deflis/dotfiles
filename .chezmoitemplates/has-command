@@ -1,0 +1,10 @@
+{{- /* 展開時に見つからない場合だけ、シェルの存在確認で処理を囲む。 */ -}}
+{{- $cmd := index . 0 -}}
+{{- $body := index . 1 | trim -}}
+{{- if lookPath $cmd -}}
+{{ $body }}
+{{- else -}}
+if command -v {{ $cmd | quote }} >/dev/null 2>&1; then
+{{ $body | indent 2 }}
+fi
+{{- end -}}

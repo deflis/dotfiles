@@ -292,12 +292,12 @@ _dp_has() { (( $# )) }
 _dp_ver() {
   if (( ! _dp_mloaded )); then
     _dp_mloaded=1
-{{- if lookPath "mise" }}
+    {{ template "has-command" (list "mise" `
     local l
     for l in "${(@f)$(command mise current 2>/dev/null)}"; do
       [[ -n $l ]] && _dp_mv[${l%% *}]=${${l#* }%% *}
     done
-{{- end }}
+    `) }}
   fi
   REPLY=$_dp_mv[$1]
   [[ -n $REPLY ]] && return 0

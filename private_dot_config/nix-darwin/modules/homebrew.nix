@@ -32,7 +32,7 @@
 
   # Append Homebrew after Nix system paths so Nix-managed CLIs take precedence
   environment.systemPath = [
-    config.homebrew.brewPrefix
+    "${config.homebrew.prefix}/bin"
     "${config.homebrew.prefix}/sbin"
   ];
 }

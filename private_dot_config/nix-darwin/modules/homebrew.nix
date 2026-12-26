@@ -7,7 +7,7 @@
     onActivation = {
       autoUpdate = true;
       upgrade = true;
-      cleanup = "uninstall";
+      cleanup = "none";
     };
 
     # CLI tools not packaged in nixpkgs
@@ -19,18 +19,14 @@
     casks = [
       "1password-cli"
       "rectangle"
-      "scroll-reverser"
       "alt-tab"
-      "visual-studio-code"
       "raycast"
       "espanso"
       "ghostty"
       "azookey"
-      "cmux"
       # Tahoe対応がbetaなので、安定版が出るまではこちらを使用
       "jordanbaird-ice@beta"
       "xcodes-app"
-      "github-copilot-for-xcode"
     ];
   };
 

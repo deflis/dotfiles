@@ -116,11 +116,15 @@ if ! shopt -oq posix; then
   fi
 fi
 
-if type code >/dev/null 2>&1; then
+{{ if lookPath "code" -}}
+export EDITOR="code --wait"
+{{ else -}}
+if command -v code >/dev/null 2>&1; then
   export EDITOR="code --wait"
-elif type vim >/dev/null 2>&1; then
+elif command -v vim >/dev/null 2>&1; then
   export EDITOR=vim
 fi
+{{ end -}}
 
 {{ if (eq .chezmoi.os "linux") -}}
 {{   if lookPath "/home/linuxbrew/.linuxbrew/bin/brew" -}}

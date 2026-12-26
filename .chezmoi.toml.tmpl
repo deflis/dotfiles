@@ -24,7 +24,8 @@
 {{ else if eq $takumiGuard "manual" }}
     takumiGuardToken = {{ promptStringOnce . "takumiGuardToken" "Takumi GuardのAPIキーを入力してください" | quote }}
 {{ end }}
-
+{{ if lookPath "code" }}
 [edit]
     command = "code"
     args = ["--wait"]
+{{ end -}}

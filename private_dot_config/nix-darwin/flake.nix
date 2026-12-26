@@ -11,7 +11,7 @@
   };
 
   outputs =
-    { nix-darwin, ... }:
+    { nix-darwin, nixpkgs, ... }:
     let
       host = import ./host.nix;
     in
@@ -20,7 +20,7 @@
         specialArgs = { inherit host; };
         modules = [
           ./modules/default.nix
-        ];
+        ] ++ nixpkgs.lib.optional (builtins.pathExists ./local.nix) ./local.nix;
       };
     };
 }

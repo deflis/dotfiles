@@ -3,6 +3,7 @@
 call scoop update || exit /b 1
 {{ end }}
 
+"%USERPROFILE%\.local\bin\mise.exe" self-update -y || exit /b 1
 "%USERPROFILE%\.local\bin\mise.exe" upgrade || exit /b 1
 {{ else -}}
 #!/usr/bin/env bash
@@ -54,6 +55,7 @@ fi
 export PATH="${HOME}/.local/bin:${PATH}"
 if type mise &>/dev/null; then
   echo "Updating mise..."
+  mise self-update -y
   mise upgrade
 fi
 {{ end -}}

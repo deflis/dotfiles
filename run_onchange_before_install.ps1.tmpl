@@ -3,18 +3,17 @@
 # Scoop インストールしたりする initial script
 # PowerShell 7 がインストールされてる前提
 
-Function Test-CommandExists
-{
-  Param ($command)
-  $oldPreference = $ErrorActionPreference
-  $ErrorActionPreference = ‘stop’
-  try {if(Get-Command $command){“$command exists”}}
-  Catch {“$command does not exist”}
-  Finally {$ErrorActionPreference=$oldPreference}
-}
-
-If(!(Test-CommandExists scoop)) {
+$ErrorActionPreference = 'Stop'
+if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
   Invoke-Expression (New-Object System.Net.WebClient).DownloadString('https://get.scoop.sh')
+  $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $HOME 'scoop' }
+  $scoopShims = Join-Path $scoopRoot 'shims'
+  if (Test-Path -LiteralPath $scoopShims -PathType Container) {
+    $env:PATH = "$scoopShims;$env:PATH"
+  }
+  if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+    throw 'Scoop のインストール後に scoop が見つかりません。'
+  }
 }
 
 Install-Module -Name PSFzf

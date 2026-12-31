@@ -1,16 +1,60 @@
 {{ if eq .chezmoi.os "windows" -}}
 
-# Buckets
+$ErrorActionPreference = 'Stop'
+$scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $HOME 'scoop' }
+$scoopShims = Join-Path $scoopRoot 'shims'
+if (Test-Path -LiteralPath $scoopShims -PathType Container) {
+  $env:PATH = "$scoopShims;$env:PATH"
+}
+$scoopScript = Join-Path $scoopShims 'scoop.ps1'
+if (-not (Test-Path -LiteralPath $scoopScript -PathType Leaf)) {
+    $scoopScript = Get-Command scoop.ps1 -CommandType ExternalScript -ErrorAction SilentlyContinue
+    if (-not $scoopScript) {
+        throw 'scoop.ps1 が見つからないため gnupg をインストールできません。'
+    }
+}
+
+$buckets = @(& $scoopScript bucket list)
+if ($LASTEXITCODE -ne 0) {
+    throw "scoop bucket list に失敗しました (exit $LASTEXITCODE)。"
+}
+$bucketNames = @(foreach ($bucket in $buckets) {
+    if ($null -ne $bucket) { $bucket.Name }
+})
 {{ range .packages.scoop.buckets -}}
-if (!(scoop bucket list | Select-String -SimpleMatch {{ . | quote }})) {
-    scoop bucket add {{ . | quote }}
+if ($bucketNames -notcontains {{ . | quote }}) {
+    $result = & $scoopScript bucket add {{ . | quote }}
+    if ($LASTEXITCODE -ne 0) {
+        throw "scoop bucket add {{ . }} に失敗しました (exit $LASTEXITCODE)。"
+    }
+    $result
 }
 {{ end -}}
 
-# Apps
+# Scoop 本体しかない場合、scoop list は終了コード 1 を返す。
+$globalRoot = if ($env:SCOOP_GLOBAL) { $env:SCOOP_GLOBAL } else { Join-Path $env:ProgramData 'scoop' }
+$apps = @()
+foreach ($root in @($scoopRoot, $globalRoot)) {
+    $appsDir = Join-Path $root 'apps'
+    if (-not (Test-Path -LiteralPath $appsDir -PathType Container)) { continue }
+    if (Get-ChildItem -LiteralPath $appsDir -Directory | Where-Object Name -ne 'scoop' | Select-Object -First 1) {
+        $apps = @(& $scoopScript list)
+        if ($LASTEXITCODE -ne 0) {
+            throw "scoop list に失敗しました (exit $LASTEXITCODE)。"
+        }
+        break
+    }
+}
+$installedNames = @(foreach ($app in $apps) {
+    if ($app.Info -notlike '*Install failed*') { $app.Name }
+})
 {{ range .packages.scoop.apps -}}
-if (!(scoop list | Select-String -SimpleMatch {{ . | quote }})) {
-    scoop install {{ . | quote }}
+if ($installedNames -notcontains {{ . | quote }}) {
+    $result = & $scoopScript install {{ . | quote }}
+    if ($LASTEXITCODE -ne 0) {
+        throw "scoop install {{ . }} に失敗しました (exit $LASTEXITCODE)。"
+    }
+    $result
 }
 {{ end -}}
 

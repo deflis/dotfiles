@@ -1,0 +1,100 @@
+{{ if eq .chezmoi.os "windows" -}}
+$ErrorActionPreference = 'Stop'
+
+$scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $HOME 'scoop' }
+$scoopShims = Join-Path $scoopRoot 'shims'
+if (Test-Path -LiteralPath $scoopShims -PathType Container) {
+  $env:PATH = "$scoopShims;$env:PATH"
+}
+$gnupgBin = Join-Path $scoopRoot 'apps\gnupg\current\bin'
+if (Test-Path -LiteralPath $gnupgBin -PathType Container) {
+  $env:PATH = "$gnupgBin;$env:PATH"
+}
+
+function Assert-MiseNotLink([string]$Path) {
+  $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+  if ($null -ne $item) {
+    if ($null -ne $item.LinkType -or (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+      throw "$Path はリンクのため mise のインストールを中止します。"
+    }
+  }
+}
+
+$gpg = Get-Command gpg -ErrorAction SilentlyContinue
+if (-not $gpg) {
+  throw 'gpg が見つかりません。mise のインストールスクリプトを検証できません。'
+}
+
+$fingerprint = '24853EC9F655CE80B48E6C3A8B81C9D17413A06D'
+$workDir = Join-Path ([System.IO.Path]::GetTempPath()) ("mise-install-" + [guid]::NewGuid().ToString('N'))
+$gnupgHome = Join-Path $workDir 'gnupg'
+New-Item -ItemType Directory -Path $gnupgHome | Out-Null
+
+$prevGnupgHome = $env:GNUPGHOME
+$env:GNUPGHOME = $gnupgHome
+
+try {
+  & gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys $fingerprint
+  if ($LASTEXITCODE -ne 0) {
+    throw "mise のリリース鍵 $fingerprint を取得できませんでした。"
+  }
+
+  $sigPath = Join-Path $workDir 'install.ps1.sig'
+  $scriptPath = Join-Path $workDir 'install.ps1'
+  $statusPath = Join-Path $workDir 'gpg.status'
+  Invoke-WebRequest -Uri 'https://mise.jdx.dev/install.ps1.sig' -OutFile $sigPath
+
+  & gpg --batch --status-file $statusPath --decrypt --output $scriptPath $sigPath
+  if ($LASTEXITCODE -ne 0) {
+    throw 'mise インストールスクリプトの GPG 署名を検証できませんでした。'
+  }
+
+  $status = Get-Content -Raw $statusPath
+  if ($status -notmatch "(?m)^\[GNUPG:\] VALIDSIG $fingerprint ") {
+    throw "mise インストールスクリプトの GPG 署名が fingerprint $fingerprint と一致しません。"
+  }
+
+  $installed = Join-Path $HOME '.local\bin\mise.exe'
+  Assert-MiseNotLink $installed
+  $env:MISE_INSTALL_PATH = $installed
+  $env:MISE_INSTALL_HELP = '0'
+  $env:MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE = '{{ includeTemplate "release-age-days" . }}d'
+  Invoke-Expression (Get-Content -Raw $scriptPath)
+
+  Assert-MiseNotLink $installed
+  if (-not (Test-Path -LiteralPath $installed -PathType Leaf)) {
+    throw "$installed がインストールされていません。"
+  }
+
+  & $installed --version | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    throw "$installed --version に失敗しました (exit $LASTEXITCODE)。"
+  }
+
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $wingetMise = winget list --id jdx.mise --exact --accept-source-agreements --disable-interactivity
+    $queryExit = $LASTEXITCODE
+    if ($queryExit -eq 0) {
+      if (-not ($wingetMise -match '(?:^|\s)jdx\.mise(?:\s|$)')) {
+        throw 'WinGet の照会結果から jdx.mise を確認できませんでした。'
+      }
+      winget uninstall --id jdx.mise --exact --accept-source-agreements --disable-interactivity
+      if ($LASTEXITCODE -ne 0) {
+        throw 'WinGet の jdx.mise を削除できませんでした。'
+      }
+    } elseif ($queryExit -ne 0x8A150014) {
+      # APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND は未導入を示す。
+      throw "WinGet の jdx.mise の照会に失敗しました (exit $queryExit)。"
+    }
+  }
+}
+finally {
+  if ($null -eq $prevGnupgHome) {
+    Remove-Item Env:GNUPGHOME -ErrorAction SilentlyContinue
+  }
+  else {
+    $env:GNUPGHOME = $prevGnupgHome
+  }
+  Remove-Item -Recurse -Force $workDir -ErrorAction SilentlyContinue
+}
+{{ end -}}

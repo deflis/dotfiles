@@ -1,0 +1,139 @@
+{{ if eq .chezmoi.os "windows" -}}
+@exit
+{{ else -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="/run/current-system/sw/bin:/opt/homebrew/bin:/home/linuxbrew/.linuxbrew/bin:${HOME}/.local/bin:${PATH}"
+
+if [ -e /home/linuxbrew/.linuxbrew/bin/brew ]; then
+  brew_env="$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+  eval "$brew_env"
+fi
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "ERROR: curl が見つかりません。mise の公式インストーラを取得できません。" >&2
+  exit 1
+fi
+
+{{ if eq .chezmoi.os "linux" -}}
+if ! command -v gpg >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null; then
+    install_gpg=(apt-get install -y gnupg)
+  elif command -v dnf >/dev/null; then
+    install_gpg=(dnf install -y gnupg2)
+  elif command -v yum >/dev/null; then
+    install_gpg=(yum install -y gnupg2)
+  elif command -v pacman >/dev/null; then
+    install_gpg=(pacman -S --needed --noconfirm gnupg)
+  elif command -v apk >/dev/null; then
+    install_gpg=(apk add gnupg)
+  elif command -v zypper >/dev/null; then
+    install_gpg=(zypper --non-interactive install gpg2)
+  else
+    echo "ERROR: 対応するパッケージマネージャがありません。gnupg をインストールしてください。" >&2
+    exit 1
+  fi
+  if (( EUID != 0 )); then
+    if ! command -v sudo >/dev/null; then
+      echo "ERROR: sudo がありません。管理者権限で gnupg をインストールしてください。" >&2
+      exit 1
+    fi
+    install_gpg=(sudo "${install_gpg[@]}")
+  fi
+  if ! "${install_gpg[@]}"; then
+    echo "ERROR: gnupg のインストールに失敗しました: ${install_gpg[*]}" >&2
+    exit 1
+  fi
+fi
+{{ end -}}
+
+gpg_cmd=(gpg)
+if ! command -v gpg >/dev/null 2>&1; then
+{{ if eq .chezmoi.os "darwin" }}
+  if command -v nix >/dev/null 2>&1; then
+    nix_bin="$(command -v nix)"
+  elif [ -x /nix/var/nix/profiles/default/bin/nix ]; then
+    nix_bin=/nix/var/nix/profiles/default/bin/nix
+  else
+    echo "ERROR: gpg も nix も見つからないため mise を検証できません。" >&2
+    exit 1
+  fi
+  gpg_cmd=("$nix_bin" --extra-experimental-features 'nix-command flakes' shell)
+  if [ -f "${HOME}/.config/nix-darwin/flake.lock" ]; then
+    gpg_cmd+=(--inputs-from "${HOME}/.config/nix-darwin")
+  fi
+  gpg_cmd+=(nixpkgs#gnupg --command gpg)
+{{ else }}
+  echo "ERROR: gpg が見つかりません。mise のインストールスクリプトを検証できません。" >&2
+  exit 1
+{{ end -}}
+fi
+
+MISE_GPG_FINGERPRINT="24853EC9F655CE80B48E6C3A8B81C9D17413A06D"
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "${WORKDIR}"' EXIT
+
+export GNUPGHOME="${WORKDIR}/gnupg"
+mkdir -m 700 "${GNUPGHOME}"
+
+"${gpg_cmd[@]}" --batch --keyserver hkps://keys.openpgp.org --recv-keys "${MISE_GPG_FINGERPRINT}"
+curl -fsSL -o "${WORKDIR}/install.sh.sig" https://mise.jdx.dev/install.sh.sig
+"${gpg_cmd[@]}" --batch --status-file "${WORKDIR}/gpg.status" --decrypt --output "${WORKDIR}/install.sh" "${WORKDIR}/install.sh.sig"
+
+if ! grep -q "^\[GNUPG:\] VALIDSIG ${MISE_GPG_FINGERPRINT} " "${WORKDIR}/gpg.status"; then
+  echo "ERROR: mise インストールスクリプトの GPG 署名が fingerprint ${MISE_GPG_FINGERPRINT} と一致しません。" >&2
+  exit 1
+fi
+
+export MISE_INSTALL_PATH="$HOME/.local/bin/mise"
+assert_mise_not_link() {
+  if [ -L "$MISE_INSTALL_PATH" ]; then
+    echo "ERROR: $MISE_INSTALL_PATH はリンクのため mise のインストールを中止します。" >&2
+    exit 1
+  fi
+}
+assert_mise_not_link
+export MISE_INSTALL_HELP=0
+export MISE_SELF_UPDATE_MINIMUM_RELEASE_AGE="{{ includeTemplate "release-age-days" . }}d"
+sh "${WORKDIR}/install.sh"
+
+assert_mise_not_link
+if [ ! -f "$MISE_INSTALL_PATH" ] || [ ! -x "$MISE_INSTALL_PATH" ]; then
+  echo "ERROR: $MISE_INSTALL_PATH に実行可能な mise がありません。" >&2
+  exit 1
+fi
+
+if ! "$MISE_INSTALL_PATH" --version >/dev/null; then
+  echo "ERROR: $MISE_INSTALL_PATH --version に失敗しました。" >&2
+  exit 1
+fi
+
+{{ if and (eq .chezmoi.os "linux") .homebrew -}}
+if command -v brew >/dev/null 2>&1; then
+  # 名前指定の list は未導入でも失敗するので、先に全 formula を照会する。
+  if ! formulas="$(brew list --formula -1)"; then
+    echo "ERROR: Homebrew の導入済み formula 一覧を取得できません。" >&2
+    exit 1
+  fi
+  if [[ $'\n'"$formulas"$'\n' == *$'\nmise\n'* ]]; then
+    if ! versions="$(brew list --versions mise)" || [[ $versions != "mise "?* ]]; then
+      echo "ERROR: Homebrew 版 mise のバージョンを確認できません。" >&2
+      exit 1
+    fi
+    HOMEBREW_NO_AUTOREMOVE=1 brew uninstall --formula mise
+  fi
+fi
+{{ else if eq .chezmoi.os "darwin" -}}
+overlay="$HOME/.config/nix-darwin/modules/overlays.nix"
+if [[ -e "$overlay" || -L "$overlay" ]]; then
+  # mise 2026.12.22 専用の overlay だけを削除する。
+  if [[ ! -f "$overlay" || -L "$overlay" ]] ||
+     [[ "$(shasum -a 256 < "$overlay")" != "6a124036f0a620784e65f339ef6636365445f43a7eb1fe59a0b776003f05bd28  -" ]]; then
+    echo "ERROR: $overlay は既知の mise overlay と一致しないため削除できません。" >&2
+    exit 1
+  fi
+  rm -- "$overlay"
+fi
+{{ end -}}
+{{ end -}}

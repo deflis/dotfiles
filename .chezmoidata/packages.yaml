@@ -9,6 +9,7 @@ packages:
       - gh
       - ghq
       - git
+      - gnupg
       - jq
       - oh-my-posh
       - ripgrep
@@ -17,7 +18,6 @@ packages:
       - jj
       - atuin
       - zsh
-      - mise
       - carapace
       - k1LoW/tap/git-wt
     linux_brews:
@@ -38,6 +38,7 @@ packages:
       - gh
       - ghq
       - git
+      - gnupg
       - jpegview
       - oh-my-posh
       - posh-git
@@ -55,4 +56,3 @@ packages:
       - Iterate.Cyberduck
       - Microsoft.PowerShell
       - AgileBits.1Password
-      - jdx.mise

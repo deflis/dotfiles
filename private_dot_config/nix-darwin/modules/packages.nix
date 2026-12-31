@@ -20,7 +20,6 @@
       git-wt
       jq
       jujutsu
-      mise
       oh-my-posh
       ripgrep
       tree

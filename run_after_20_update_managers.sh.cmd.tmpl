@@ -1,11 +1,9 @@
 {{ if eq .chezmoi.os "windows" -}}
 {{ if lookPath "scoop" }}
-scoop update
+call scoop update || exit /b 1
 {{ end }}
 
-{{ if lookPath "mise" }}
-mise upgrade
-{{ end }}
+"%USERPROFILE%\.local\bin\mise.exe" upgrade || exit /b 1
 {{ else -}}
 #!/usr/bin/env bash
 set -euo pipefail
@@ -53,6 +51,7 @@ if type brew &>/dev/null; then
 fi
 {{ end -}}
 
+export PATH="${HOME}/.local/bin:${PATH}"
 if type mise &>/dev/null; then
   echo "Updating mise..."
   mise upgrade

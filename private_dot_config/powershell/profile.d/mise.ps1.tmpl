@@ -1,4 +1,7 @@
-{{ if lookPath "mise" -}}
+{{ $guard := not (lookPath "mise") -}}
+{{ if $guard -}}
+if (Get-Command mise -ErrorAction SilentlyContinue) {
+{{ end -}}
 # 起動のたびに GitHub へ更新確認へ行くのを止める。ツールの解決や hook-env はそのまま。
 $env:MISE_DISABLE_UPDATE_WARNING = '1'
 # activate の出力を apply 時に埋め込むと PATH がその時点で固まるので、起動時に生成する。
@@ -9,5 +12,6 @@ $bunBinPath = "{{ joinPath .chezmoi.homeDir ".bun" "bin" }}"
 if ($env:PATH -notlike "*$bunBinPath*") {
     $env:PATH += ";$bunBinPath"
 }
-
+{{ if $guard -}}
+}
 {{ end -}}

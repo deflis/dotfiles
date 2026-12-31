@@ -25,6 +25,9 @@
       "ghostty"
       "azookey"
       "xcodes-app"
+      "font-hackgen"
+      "font-hackgen-nerd"
+      "font-hasklig"
     ];
   };
 

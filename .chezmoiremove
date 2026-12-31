@@ -9,3 +9,5 @@ Library/Application Support/nushell
 .config/zsh/plugins/ni.zsh
 .config/kitty/kitty.d/onehalfdark.conf
 AppData/Roaming/nushell
+.config/carapace/specs/git-wt.yaml
+.config/carapace/overlays/git.yaml

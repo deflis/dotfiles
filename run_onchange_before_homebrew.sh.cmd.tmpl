@@ -28,9 +28,6 @@ fi
 
 if (type "brew" > /dev/null 2>&1) ; then
   brew bundle --file=/dev/stdin <<EOF
-{{ range .packages.homebrew.taps -}}
-tap {{ . | quote }}
-{{ end -}}
 {{ range .packages.homebrew.brews -}}
 brew {{ . | quote }}
 {{ end -}}

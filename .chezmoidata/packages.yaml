@@ -1,8 +1,6 @@
 packages:
   # Linux (Homebrew)
   homebrew:
-    taps:
-      - k1LoW/tap
     brews:
       - chezmoi
       - fzf
@@ -19,7 +17,6 @@ packages:
       - atuin
       - zsh
       - carapace
-      - k1LoW/tap/git-wt
     linux_brews:
       - xclip
     work_brews: []

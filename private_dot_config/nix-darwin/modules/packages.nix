@@ -17,7 +17,6 @@
       gh
       ghq
       git
-      git-wt
       jq
       jujutsu
       oh-my-posh

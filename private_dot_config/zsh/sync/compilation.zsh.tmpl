@@ -10,10 +10,6 @@ autoload -Uz compinit
 compinit
 {{ completion "zsh" }}
 
-{{ template "has-command" (list "git-wt" `
-eval "$(git wt --init zsh)"
-`) }}
-
 {{ template "has-command" (list "carapace" `
 export CARAPACE_BRIDGES='zsh,fish,bash,inshellisense'
 zstyle ':completion:*' format $'\e[2;37mCompleting %d\e[m'

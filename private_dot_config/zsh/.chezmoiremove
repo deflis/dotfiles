@@ -2,3 +2,4 @@ anyframe
 plugins/syntax-highlighting
 sync/oh-my-posh.zsh
 sync/starship.zsh
+defer/git-wt.zsh

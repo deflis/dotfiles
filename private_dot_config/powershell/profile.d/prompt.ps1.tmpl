@@ -2,20 +2,8 @@
 $script:ShellPrompt_ModuleDir = Join-Path $HOME '.config/powershell/Modules/ShellPrompt'
 $script:ShellPrompt_Dll = Join-Path $script:ShellPrompt_ModuleDir 'ShellPrompt.dll'
 
-function script:Enable-OhMyPoshFallback {
-{{- if lookPath "oh-my-posh" }}
-    {{ output "oh-my-posh" "init" "pwsh" "--config=~/.config/powershell/theme.yaml" }}
-{{- else }}
-    Write-Warning 'ShellPrompt module is unavailable and oh-my-posh was not found.'
-    function prompt {
-        "PS $($executionContext.SessionState.Path.CurrentLocation)$('>' * ($nestedPromptLevel + 1)) "
-    }
-{{- end }}
-}
-
 if (-not (Test-Path -LiteralPath $script:ShellPrompt_Dll)) {
     Write-Warning "ShellPrompt module failed to load: $($script:ShellPrompt_Dll) not found."
-    Enable-OhMyPoshFallback
 }
 else {
     try {
@@ -23,7 +11,6 @@ else {
     }
     catch {
         Write-Warning "ShellPrompt module failed to load: $_"
-        Enable-OhMyPoshFallback
         return
     }
 
@@ -112,6 +99,4 @@ else {
         }
     }
 }
-{{- else if lookPath "oh-my-posh" -}}
-{{ output "oh-my-posh" "init" "pwsh" "--config=~/.config/powershell/theme.yaml" }}
 {{- end -}}

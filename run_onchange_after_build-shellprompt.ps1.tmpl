@@ -103,7 +103,7 @@ catch {
         Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     }
     Write-Warning "ShellPrompt build failed: $_"
-    Write-Warning 'Previous module kept if present. Re-run chezmoi apply after fixing the build, or use oh-my-posh when the DLL is missing.'
+    Write-Warning 'Previous module kept if present. Re-run chezmoi apply after fixing the build.'
     exit 1
 }
 if ($bak -and (Test-Path -LiteralPath $bak)) {

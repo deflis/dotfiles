@@ -9,7 +9,6 @@ packages:
       - git
       - gnupg
       - jq
-      - oh-my-posh
       - ripgrep
       - tree
       - zoxide
@@ -36,7 +35,6 @@ packages:
       - git
       - gnupg
       - jpegview
-      - oh-my-posh
       - posh-git
       - zoxide
       - carapace-bin

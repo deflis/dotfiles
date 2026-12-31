@@ -18,7 +18,6 @@
       ghq
       git
       jq
-      oh-my-posh
       ripgrep
       tree
       zoxide

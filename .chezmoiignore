@@ -44,3 +44,23 @@ Library
 .config/sheldon
 .config/zellij
 {{ end }}
+
+{{- $hasOrca := false -}}
+{{- if eq .chezmoi.os "darwin" -}}
+{{-   if or (lookPath "orca") (stat "/Applications/Orca.app") (stat (joinPath .chezmoi.homeDir "Applications/Orca.app")) -}}
+{{-     $hasOrca = true -}}
+{{-   end -}}
+{{- else if eq .chezmoi.os "linux" -}}
+{{-   if lookPath "orca-ide" -}}
+{{-     $hasOrca = true -}}
+{{-   end -}}
+{{- else if eq .chezmoi.os "windows" -}}
+{{-   if lookPath "orca" -}}
+{{-     $hasOrca = true -}}
+{{-   end -}}
+{{- end -}}
+{{ if not $hasOrca }}
+.agents/skills/orca-routing
+.claude/skills/orca-routing
+.gemini/config/skills/orca-routing
+{{ end }}

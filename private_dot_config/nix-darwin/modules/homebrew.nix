@@ -24,8 +24,6 @@
       "espanso"
       "ghostty"
       "azookey"
-      # Tahoe対応がbetaなので、安定版が出るまではこちらを使用
-      "jordanbaird-ice@beta"
       "xcodes-app"
     ];
   };

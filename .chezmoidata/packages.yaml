@@ -13,7 +13,6 @@ packages:
       - ripgrep
       - tree
       - zoxide
-      - jj
       - atuin
       - zsh
       - carapace
@@ -40,7 +39,6 @@ packages:
       - oh-my-posh
       - posh-git
       - zoxide
-      - jj
       - carapace-bin
 
   # Windows (WinGet)

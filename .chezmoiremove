@@ -11,3 +11,7 @@ Library/Application Support/nushell
 AppData/Roaming/nushell
 .config/carapace/specs/git-wt.yaml
 .config/carapace/overlays/git.yaml
+.config/jj/config.toml
+.agents/skills/jj-create-pr/SKILL.md
+.claude/skills/jj-create-pr
+.gemini/config/skills/jj-create-pr

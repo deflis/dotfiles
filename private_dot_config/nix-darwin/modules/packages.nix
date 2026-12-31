@@ -18,7 +18,6 @@
       ghq
       git
       jq
-      jujutsu
       oh-my-posh
       ripgrep
       tree
